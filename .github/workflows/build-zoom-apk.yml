@@ -39,7 +39,9 @@ jobs:
           unzip -q 'ZOOM_Inventory_CLEAN_PROJECT(1).zip' -d android-project
           test -f android-project/settings.gradle
           test -f android-project/app/build.gradle
-
+      - name: Fix missing Java import
+        run: |
+          sed -i '/^package /a import android.graphics.drawable.GradientDrawable;' android-project/app/src/main/java/com/zoom/inventory/MainActivity.java
       - name: Build debug APK
         run: gradle -p android-project --no-daemon assembleDebug
 
