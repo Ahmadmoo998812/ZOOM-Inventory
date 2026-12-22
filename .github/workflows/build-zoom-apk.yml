@@ -4,7 +4,7 @@ name: Build ZOOM Inventory APK
   workflow_dispatch:
   push:
     paths:
-      - 'ZOOM_Inventory_CLEAN_PROJECT(1).zip'
+      - 'ZOOM_Inventory_CLEAN_PROJECT.zip'
       - '.github/workflows/build-zoom-apk.yml'
 
 permissions:
@@ -25,9 +25,12 @@ jobs:
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
 
       - name: Install Android SDK packages
-        run: sdkmanager "platforms;android-35" "build-tools;35.0.0" "platform-tools"
+        run: |
+          sdkmanager --install "platforms;android-35" "build-tools;35.0.0"
 
       - name: Set up Gradle 8.9
         uses: gradle/actions/setup-gradle@v4
@@ -36,18 +39,22 @@ jobs:
 
       - name: Extract Android project
         run: |
-          test -f 'ZOOM_Inventory_CLEAN_PROJECT(1).zip'
+          test -f 'ZOOM_Inventory_CLEAN_PROJECT.zip'
           mkdir -p android-project
-          unzip -q 'ZOOM_Inventory_CLEAN_PROJECT(1).zip' -d android-project
+          unzip -q 'ZOOM_Inventory_CLEAN_PROJECT.zip' -d android-project
           test -f android-project/settings.gradle
           test -f android-project/app/build.gradle
+          test -f android-project/app/src/main/java/com/zoom/inventory/MainActivity.java
 
-      - name: Add Android import required by the app
+      - name: Add missing Android import
         run: |
-          sed -i '/^package /a import android.graphics.drawable.GradientDrawable;' android-project/app/src/main/java/com/zoom/inventory/MainActivity.java
+          grep -q '^import android.graphics.drawable.GradientDrawable;' android-project/app/src/main/java/com/zoom/inventory/MainActivity.java || sed -i '/^package /a import android.graphics.drawable.GradientDrawable;' android-project/app/src/main/java/com/zoom/inventory/MainActivity.java
 
       - name: Build debug APK
         run: gradle -p android-project --no-daemon assembleDebug
+
+      - name: Verify APK
+        run: test -s android-project/app/build/outputs/apk/debug/app-debug.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
